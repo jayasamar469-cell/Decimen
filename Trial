@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Mini-Decimen • Optical Sender</title>
+  <!-- Free QR Code CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    :root {
+      --bg1: #090d1a;
+      --bg2: #111936;
+      --accent1: #00f5d4;
+      --accent2: #7b2cbf;
+      --accent3: #00bbf9;
+      --card: rgba(255, 255, 255, 0.07);
+      --border: rgba(255, 255, 255, 0.14);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+
+    [data-theme="sunset"] {
+      --bg1: #180a16;
+      --bg2: #2d112b;
+      --accent1: #ff5e7e;
+      --accent2: #ff9900;
+      --accent3: #ff2e93;
+    }
+
+    [data-theme="ocean"] {
+      --bg1: #04131c;
+      --bg2: #0a2a3b;
+      --accent1: #38bdf8;
+      --accent2: #10b981;
+      --accent3: #6366f1;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+
+    body {
+      min-height: 100vh;
+      color: var(--text);
+      background: radial-gradient(circle at top left, var(--accent2) 0%, transparent 45%),
+                  radial-gradient(circle at bottom right, var(--accent3) 0%, transparent 45%),
+                  linear-gradient(160deg, var(--bg1), var(--bg2));
+      padding: 16px;
+      display: flex;
+      justify-content: center;
+      transition: background 0.4s ease;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 460px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 2px;
+    }
+
+    .brand h1 {
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      background: linear-gradient(90deg, var(--accent1), var(--accent3));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand p { font-size: 0.78rem; color: var(--muted); }
+
+    .themes { display: flex; gap: 6px; }
+    .dot {
+      width: 22px; height: 22px; border-radius: 50%;
+      border: 2px solid rgba(255,255,255,0.4);
+      cursor: pointer; transition: transform 0.2s;
+    }
+    .dot:active { transform: scale(0.88); }
+    .dot.cyber { background: linear-gradient(135deg, #00f5d4, #7b2cbf); }
+    .dot.sunset { background: linear-gradient(135deg, #ff5e7e, #ff9900); }
+    .dot.ocean { background: linear-gradient(135deg, #38bdf8, #10b981); }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-radius: 18px;
+      padding: 15px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: rgba(0,0,0,0.28);
+      border-radius: 12px;
+      padding: 4px;
+      margin-bottom: 12px;
+    }
+
+    .tab {
+      border: none; background: transparent; color: var(--muted);
+      padding: 9px; border-radius: 9px; font-weight: 600; font-size: 0.88rem;
+      cursor: pointer; transition: 0.25s;
+    }
+    .tab.active {
+      background: linear-gradient(135deg, var(--accent1), var(--accent3));
+      color: #061018;
+    }
+
+    textarea {
+      width: 100%; min-height: 92px; resize: vertical;
+      border-radius: 12px; border: 1px solid var(--border);
+      background: rgba(0,0,0,0.28); color: var(--text);
+      padding: 11px; font-size: 0.92rem; outline: none;
+    }
+    textarea:focus { border-color: var(--accent1); }
+
+    .file-drop {
+      border: 2px dashed var(--border);
+      border-radius: 12px; padding: 18px; text-align: center;
+      background: rgba(0,0,0,0.2); cursor: pointer;
+    }
+    .file-drop input { display: none; }
+    .file-name { font-size: 0.82rem; color: var(--accent1); margin-top: 6px; word-break: break-all; }
+
+    .controls-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px;
+    }
+    .ctrl label {
+      display: flex; justify-content: space-between;
+      font-size: 0.75rem; color: var(--muted); margin-bottom: 4px;
+    }
+    input[type="range"] { width: 100%; accent-color: var(--accent1); }
+
+    .btn-row { display: flex; gap: 8px; margin-top: 12px; }
+    .btn {
+      flex: 1; border: none; border-radius: 12px; padding: 11px 12px;
+      font-weight: 700; font-size: 0.9rem; cursor: pointer;
+      transition: transform 0.15s, opacity 0.2s;
+    }
+    .btn:active { transform: scale(0.96); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent1), var(--accent3));
+      color: #061018;
+    }
+    .btn-secondary {
+      background: rgba(255,255,255,0.12);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    /* QR Stage */
+    .stage {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+    .stage.visible { display: flex; }
+
+    .qr-wrap {
+      background: #ffffff;
+      padding: 16px;
+      border-radius: 16px;
+      box-shadow: 0 0 28px rgba(0, 245, 212, 0.28);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-width: 268px;
+      min-height: 268px;
+    }
+
+    .progress-bar {
+      width: 100%; height: 8px; border-radius: 99px;
+      background: rgba(255,255,255,0.12); overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, var(--accent1), var(--accent2), var(--accent3));
+      transition: width 0.2s ease;
+    }
+
+    .stats {
+      width: 100%; display: flex; justify-content: space-between;
+      font-size: 0.8rem; color: var(--muted);
+    }
+    .stats strong { color: var(--accent1); }
+
+    .packet-preview {
+      width: 100%; font-family: monospace; font-size: 0.72rem;
+      background: rgba(0,0,0,0.35); border: 1px solid var(--border);
+      border-radius: 10px; padding: 8px 10px; color: #cbd5e1;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+
+    .tip {
+      font-size: 0.76rem; color: var(--muted); text-align: center; line-height: 1.4;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body data-theme="cyber">
+  <div class="app">
+    <header>
+      <div class="brand">
+        <h1>Mini-Decimen</h1>
+        <p>Optical QR Stream Sender • Offline Ready</p>
+      </div>
+      <div class="themes" title="Switch Theme">
+        <div class="dot cyber" onclick="setTheme('cyber')"></div>
+        <div class="dot sunset" onclick="setTheme('sunset')"></div>
+        <div class="dot ocean" onclick="setTheme('ocean')"></div>
+      </div>
+    </header>
+
+    <!-- Input Card -->
+    <div class="card">
+      <div class="tabs">
+        <button class="tab active" id="tabText" onclick="switchMode('text')">Text Message</button>
+        <button class="tab" id="tabFile" onclick="switchMode('file')">File (Base64)</button>
+      </div>
+
+      <div id="textMode">
+        <textarea id="msgInput" placeholder="Type or paste text to beam via light... (e.g. Grade 10 Optical Transfer Project!)"></textarea>
+      </div>
+
+      <div id="fileMode" class="hidden">
+        <label class="file-drop">
+          <div>📁 Tap to select a small file (max ~50 KB recommended)</div>
+          <input type="file" id="fileInput" />
+          <div class="file-name" id="fileName">No file selected</div>
+        </label>
+      </div>
+
+      <div class="controls-grid">
+        <div class="ctrl">
+          <label><span>Speed (Delay)</span><span id="speedVal">450 ms</span></label>
+          <input type="range" id="speedRange" min="150" max="1500" step="50" value="450" />
+        </div>
+        <div class="ctrl">
+          <label><span>Chunk Size</span><span id="chunkVal">90 chars</span></label>
+          <input type="range" id="chunkRange" min="40" max="180" step="10" value="90" />
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="startBroadcast()">⚡ Generate & Stream</button>
+        <button class="btn btn-secondary" onclick="copyAllPackets()" title="For 1-phone testing">📋 Copy Packets</button>
+      </div>
+    </div>
+
+    <!-- QR Stage -->
+    <div class="card stage" id="stage">
+      <div class="qr-wrap" id="qrBox"></div>
+
+      <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+
+      <div class="stats">
+        <span>Frame: <strong id="frameStat">0 / 0</strong></span>
+        <span>Loop: <strong id="loopStat">1</strong></span>
+        <span>Hash: <strong id="hashStat">----</strong></span>
+      </div>
+
+      <div class="packet-preview" id="packetPreview">Waiting to start...</div>
+
+      <div class="btn-row" style="width:100%; margin-top:4px;">
+        <button class="btn btn-secondary" onclick="stepFrame(-1)">◀ Prev</button>
+        <button class="btn btn-primary" id="pauseBtn" onclick="togglePause()">⏸ Pause</button>
+        <button class="btn btn-secondary" onclick="stepFrame(1)">Next ▶</button>
+      </div>
+    </div>
+
+    <p class="tip">
+      <strong>Tip:</strong> Turn screen brightness to <strong>100%</strong> when scanning. On <strong>one phone</strong>, pause on a frame, take a screenshot, and test it in <code>receiver.html</code>!
+    </p>
+  </div>
+
+  <script>
+    let mode = "text";
+    let selectedFileData = null;
+    let selectedFileName = "message.txt";
+    let packets = [];
+    let currentIndex = 0;
+    let loopCount = 1;
+    let timer = null;
+    let isPaused = false;
+    let qrInstance = null;
+
+    const speedRange = document.getElementById("speedRange");
+    const chunkRange = document.getElementById("chunkRange");
+    speedRange.oninput = () => {
+      document.getElementById("speedVal").textContent = speedRange.value + " ms";
+      if (timer && !isPaused) restartTimer();
+    };
+    chunkRange.oninput = () => {
+      document.getElementById("chunkVal").textContent = chunkRange.value + " chars";
+    };
+
+    document.getElementById("fileInput").onchange = (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      selectedFileName = file.name.replace(/\|/g, "_");
+      document.getElementById("fileName").textContent = `${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
+      const reader = new FileReader();
+      reader.onload = () => { selectedFileData = reader.result; };
+      reader.readAsDataURL(file);
+    };
+
+    function setTheme(theme) {
+      document.body.setAttribute("data-theme", theme);
+    }
+
+    function switchMode(newMode) {
+      mode = newMode;
+      document.getElementById("tabText").classList.toggle("active", mode === "text");
+      document.getElementById("tabFile").classList.toggle("active", mode === "file");
+      document.getElementById("textMode").classList.toggle("hidden", mode !== "text");
+      document.getElementById("fileMode").classList.toggle("hidden", mode !== "file");
+    }
+
+    // Simple fast checksum (for Grade 10 demo integrity verification)
+    function miniHash(str) {
+      let h = 2166136261;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return (h >>> 0).toString(16).padStart(8, "0").toUpperCase();
+    }
+
+    function buildPackets() {
+      let payload = "";
+      let type = "TXT";
+      let name = "message.txt";
+
+      if (mode === "text") {
+        payload = document.getElementById("msgInput").value.trim();
+        if (!payload) {
+          payload = "Hello from Mini-Decimen! Optical QR transfer works with zero Wi-Fi or Bluetooth.";
+          document.getElementById("msgInput").value = payload;
+        }
+      } else {
+        if (!selectedFileData) {
+          alert("Please choose a file first (or switch to Text Message).");
+          return false;
+        }
+        payload = selectedFileData;
+        type = "FILE";
+        name = selectedFileName;
+      }
+
+      const size = parseInt(chunkRange.value, 10);
+      const hash = miniHash(payload);
+      const dataChunks = [];
+      for (let i = 0; i < payload.length; i += size) {
+        dataChunks.push(payload.slice(i, i + size));
+      }
+
+      const totalData = dataChunks.length;
+      const metaPacket = `MD|0|${totalData}|META|${type}|${name}|${hash}`;
+      packets = [metaPacket];
+
+      for (let i = 0; i < totalData; i++) {
+        packets.push(`MD|${i + 1}|${totalData}|${dataChunks[i]}`);
+      }
+
+      document.getElementById("hashStat").textContent = hash;
+      return true;
+    }
+
+    function renderFrame() {
+      if (!packets.length) return;
+      const text = packets[currentIndex];
+      const qrBox = document.getElementById("qrBox");
+      qrBox.innerHTML = "";
+
+      qrInstance = new QRCode(qrBox, {
+        text: text,
+        width: 236,
+        height: 236,
+        colorDark: "#000000",
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.M
+      });
+
+      document.getElementById("frameStat").textContent = `${currentIndex + 1} / ${packets.length}`;
+      document.getElementById("loopStat").textContent = loopCount;
+      document.getElementById("packetPreview").textContent = text;
+      const pct = ((currentIndex + 1) / packets.length) * 100;
+      document.getElementById("progressFill").style.width = pct + "%";
+    }
+
+    function restartTimer() {
+      if (timer) clearInterval(timer);
+      timer = setInterval(() => {
+        if (isPaused) return;
+        currentIndex++;
+        if (currentIndex >= packets.length) {
+          currentIndex = 0;
+          loopCount++;
+        }
+        renderFrame();
+      }, parseInt(speedRange.value, 10));
+    }
+
+    function startBroadcast() {
+      if (!buildPackets()) return;
+      currentIndex = 0;
+      loopCount = 1;
+      isPaused = false;
+      document.getElementById("pauseBtn").textContent = "⏸ Pause";
+      document.getElementById("stage").classList.add("visible");
+      renderFrame();
+      restartTimer();
+    }
+
+    function togglePause() {
+      isPaused = !isPaused;
+      document.getElementById("pauseBtn").textContent = isPaused ? "▶ Resume" : "⏸ Pause";
+    }
+
+    function stepFrame(dir) {
+      if (!packets.length) return;
+      isPaused = true;
+      document.getElementById("pauseBtn").textContent = "▶ Resume";
+      currentIndex = (currentIndex + dir + packets.length) % packets.length;
+      renderFrame();
+    }
+
+    function copyAllPackets() {
+      if (!packets.length && !buildPackets()) return;
+      navigator.clipboard.writeText(packets.join("\n"))
+        .then(() => alert(`Copied ${packets.length} packets! You can paste them into receiver.html to test on one phone.`))
+        .catch(() => alert("Copy failed—please allow clipboard permission."));
+    }
+  </script>
+</body>
+</html>

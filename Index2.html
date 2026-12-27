@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Mini-Decimen • Optical Receiver Pro</title>
+  <!-- Free QR Scanner CDN -->
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    :root {
+      --bg1: #060913;
+      --bg2: #0f172a;
+      --accent1: #00f5d4;
+      --accent2: #8b5cf6;
+      --accent3: #00bbf9;
+      --ok: #10b981;
+      --warn: #f59e0b;
+      --err: #ef4444;
+      --card: rgba(255, 255, 255, 0.06);
+      --border: rgba(255, 255, 255, 0.14);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+
+    [data-theme="sunset"] {
+      --bg1: #160712;
+      --bg2: #2b1027;
+      --accent1: #ff5e7e;
+      --accent2: #ff9900;
+      --accent3: #ff2e93;
+    }
+
+    [data-theme="ocean"] {
+      --bg1: #03131c;
+      --bg2: #082838;
+      --accent1: #38bdf8;
+      --accent2: #06b6d4;
+      --accent3: #6366f1;
+    }
+
+    [data-theme="emerald"] {
+      --bg1: #041610;
+      --bg2: #0a2e22;
+      --accent1: #34d399;
+      --accent2: #a3e635;
+      --accent3: #14b8a6;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+
+    body {
+      min-height: 100vh;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 10% 10%, var(--accent2) 0%, transparent 40%),
+        radial-gradient(circle at 90% 85%, var(--accent3) 0%, transparent 42%),
+        linear-gradient(155deg, var(--bg1), var(--bg2));
+      padding: 15px;
+      display: flex;
+      justify-content: center;
+      transition: background 0.4s ease;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 2px;
+    }
+
+    .brand h1 {
+      font-size: 1.38rem;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      background: linear-gradient(90deg, var(--accent1), var(--accent3), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .brand p { font-size: 0.76rem; color: var(--muted); }
+
+    .top-tools { display: flex; align-items: center; gap: 8px; }
+    .icon-btn {
+      background: rgba(255,255,255,0.1);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 5px 8px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+
+    .themes { display: flex; gap: 5px; }
+    .dot {
+      width: 20px; height: 20px; border-radius: 50%;
+      border: 2px solid rgba(255,255,255,0.45);
+      cursor: pointer;
+    }
+    .dot.cyber { background: linear-gradient(135deg, #00f5d4, #8b5cf6); }
+    .dot.sunset { background: linear-gradient(135deg, #ff5e7e, #ff9900); }
+    .dot.ocean { background: linear-gradient(135deg, #38bdf8, #6366f1); }
+    .dot.emerald { background: linear-gradient(135deg, #34d399, #a3e635); }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(15px);
+      -webkit-backdrop-filter: blur(15px);
+      border-radius: 18px;
+      padding: 14px;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.32);
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 4px;
+      background: rgba(0,0,0,0.3);
+      border-radius: 12px;
+      padding: 4px;
+      margin-bottom: 12px;
+    }
+    .tab {
+      border: none; background: transparent; color: var(--muted);
+      padding: 8px 4px; border-radius: 9px; font-weight: 700; font-size: 0.78rem;
+      cursor: pointer; transition: 0.25s;
+    }
+    .tab.active {
+      background: linear-gradient(135deg, var(--accent1), var(--accent3));
+      color: #041016;
+    }
+
+    /* Camera Box */
+    #reader {
+      width: 100%;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: rgba(0,0,0,0.45);
+      min-height: 220px;
+    }
+
+    .btn-row { display: flex; gap: 8px; margin-top: 10px; }
+    .btn {
+      flex: 1; border: none; border-radius: 12px; padding: 11px 10px;
+      font-weight: 700; font-size: 0.86rem; cursor: pointer;
+      transition: transform 0.15s;
+    }
+    .btn:active { transform: scale(0.96); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent1), var(--accent3));
+      color: #041016;
+    }
+    .btn-secondary {
+      background: rgba(255,255,255,0.11);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.22);
+      color: #fecaca;
+      border: 1px solid rgba(239, 68, 68, 0.45);
+    }
+
+    .file-drop {
+      display: block;
+      border: 2px dashed var(--border);
+      border-radius: 14px; padding: 24px 14px; text-align: center;
+      background: rgba(0,0,0,0.22); cursor: pointer;
+    }
+    .file-drop input { display: none; }
+
+    textarea {
+      width: 100%; min-height: 110px; resize: vertical;
+      border-radius: 12px; border: 1px solid var(--border);
+      background: rgba(0,0,0,0.32); color: var(--text);
+      padding: 10px; font-family: monospace; font-size: 0.78rem; outline: none;
+    }
+    textarea:focus { border-color: var(--accent1); }
+
+    /* Stats & Progress */
+    .hud {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+      margin-bottom: 10px;
+    }
+    .stat-box {
+      background: rgba(0,0,0,0.28);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 6px;
+      text-align: center;
+    }
+    .stat-box span { display: block; font-size: 0.68rem; color: var(--muted); }
+    .stat-box strong { font-size: 0.96rem; color: var(--accent1); }
+
+    .progress-bar {
+      width: 100%; height: 10px; border-radius: 99px;
+      background: rgba(255,255,255,0.12); overflow: hidden;
+      margin-bottom: 10px;
+    }
+    .progress-fill {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, var(--accent1), var(--accent2), var(--accent3));
+      transition: width 0.25s ease;
+    }
+
+    /* Visual Chunk Matrix */
+    .matrix-title {
+      font-size: 0.74rem; color: var(--muted); margin-bottom: 6px;
+      display: flex; justify-content: space-between;
+    }
+    .matrix {
+      display: flex; flex-wrap: wrap; gap: 5px;
+      max-height: 92px; overflow-y: auto;
+    }
+    .tile {
+      width: 22px; height: 22px; border-radius: 6px;
+      background: rgba(255,255,255,0.09);
+      border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.62rem; color: var(--muted);
+      transition: 0.2s;
+    }
+    .tile.got {
+      background: linear-gradient(135deg, var(--accent1), var(--ok));
+      color: #03150e; font-weight: 800; border-color: transparent;
+      box-shadow: 0 0 10px rgba(16, 185, 129, 0.4);
+    }
+
+    .status-pill {
+      display: inline-block; padding: 3px 9px; border-radius: 99px;
+      font-size: 0.7rem; font-weight: 700;
+      background: rgba(255,255,255,0.1); color: var(--muted);
+    }
+    .status-pill.ok { background: rgba(16,185,129,0.22); color: #6ee7b7; }
+    .status-pill.warn { background: rgba(245,158,11,0.22); color: #fcd34d; }
+
+    /* Output Card */
+    .output-box {
+      background: rgba(0,0,0,0.35);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 0.88rem;
+      line-height: 1.45;
+      word-break: break-word;
+      max-height: 220px;
+      overflow-y: auto;
+      margin-top: 8px;
+    }
+
+    .hidden { display: none !important; }
+    .tip { font-size: 0.74rem; color: var(--muted); text-align: center; line-height: 1.4; }
+  </style>
+</head>
+<body data-theme="cyber">
+  <div class="app">
+    <header>
+      <div class="brand">
+        <h1>Mini-Decimen RX</h1>
+        <p>Optical Receiver Pro • Zero Wi-Fi</p>
+      </div>
+      <div class="top-tools">
+        <button class="icon-btn" id="soundBtn" onclick="toggleSound()">🔊</button>
+        <div class="themes">
+          <div class="dot cyber" onclick="setTheme('cyber')"></div>
+          <div class="dot sunset" onclick="setTheme('sunset')"></div>
+          <div class="dot ocean" onclick="setTheme('ocean')"></div>
+          <div class="dot emerald" onclick="setTheme('emerald')"></div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Input Mode Card -->
+    <div class="card">
+      <div class="tabs">
+        <button class="tab active" id="tabCam" onclick="switchTab('cam')">📷 Camera</button>
+        <button class="tab" id="tabImg" onclick="switchTab('img')">🖼 Screenshot</button>
+        <button class="tab" id="tabSim" onclick="switchTab('sim')">🧪 1-Phone Sim</button>
+      </div>
+
+      <!-- Live Camera Mode -->
+      <div id="panelCam">
+        <div id="reader"></div>
+        <div class="btn-row">
+          <button class="btn btn-primary" id="startCamBtn" onclick="startCamera()">▶ Start Scanner</button>
+          <button class="btn btn-danger hidden" id="stopCamBtn" onclick="stopCamera()">⏹ Stop</button>
+          <button class="btn btn-secondary" onclick="resetReceiver()">🔄 Reset</button>
+        </div>
+      </div>
+
+      <!-- Image Upload Mode -->
+      <div id="panelImg" class="hidden">
+        <label class="file-drop">
+          <div style="font-size:1.5rem; margin-bottom:6px;">🖼️</div>
+          <div><strong>Tap to pick a QR screenshot</strong></div>
+          <div style="font-size:0.76rem; color:var(--muted); margin-top:4px;">Great for testing on just one phone</div>
+          <input type="file" id="qrFileInput" accept="image/*" />
+        </label>
+        <div class="btn-row">
+          <button class="btn btn-secondary" onclick="resetReceiver()">🔄 Clear Collected Chunks</button>
+        </div>
+      </div>
+
+      <!-- 1-Phone Paste Simulator Mode -->
+      <div id="panelSim" class="hidden">
+        <textarea id="simInput" placeholder="Paste packets copied from sender.html here (one per line)..."></textarea>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="runSimulator(false)">⚡ Reassemble</button>
+          <button class="btn btn-secondary" onclick="runSimulator(true)">🔀 Shuffle Test</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Live Telemetry & Matrix Card -->
+    <div class="card">
+      <div class="hud">
+        <div class="stat-box"><span>CHUNKS</span><strong id="chunkStat">0 / ?</strong></div>
+        <div class="stat-box"><span>PROGRESS</span><strong id="pctStat">0%</strong></div>
+        <div class="stat-box"><span>INTEGRITY</span><strong id="hashStat">WAIT</strong></div>
+      </div>
+
+      <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+
+      <div class="matrix-title">
+        <span>Packet Matrix</span>
+        <span class="status-pill" id="metaBadge">Waiting for META frame...</span>
+      </div>
+      <div class="matrix" id="matrix">
+        <span style="font-size:0.74rem; color:var(--muted);">Captured frames will light up here.</span>
+      </div>
+    </div>
+
+    <!-- Decoded Output Card -->
+    <div class="card hidden" id="outputCard">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <strong style="color:var(--accent1);">✅ Transfer Complete!</strong>
+        <span class="status-pill ok" id="verifyBadge">VERIFIED</span>
+      </div>
+      <div class="output-box" id="outputText"></div>
+      <div class="btn-row">
+        <button class="btn btn-primary" id="copyBtn" onclick="copyOutput()">📋 Copy Text</button>
+        <button class="btn btn-secondary hidden" id="downloadBtn" onclick="downloadOutput()">⬇ Download File</button>
+      </div>
+    </div>
+
+    <p class="tip">
+      <strong>Tip:</strong> On <strong>2 phones</strong>, use <strong>Camera</strong> mode. On <strong>1 phone</strong>, copy packets from <code>sender.html</code> and tap <strong>Shuffle Test</strong> to prove out-of-order recovery works!
+    </p>
+  </div>
+
+  <script>
+    let html5QrCode = null;
+    let soundOn = true;
+    let meta = null; // { type, name, hash, total }
+    let chunks = {};
+    let totalExpected = 0;
+    let finalPayload = "";
+    let lastDecoded = "";
+
+    function setTheme(theme) {
+      document.body.setAttribute("data-theme", theme);
+    }
+
+    function toggleSound() {
+      soundOn = !soundOn;
+      document.getElementById("soundBtn").textContent = soundOn ? "🔊" : "🔇";
+    }
+
+    function beep(freq = 780, dur = 0.06) {
+      if (!soundOn) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = freq;
+        gain.gain.value = 0.08;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        setTimeout(() => { osc.stop(); ctx.close(); }, dur * 1000);
+      } catch (_) {}
+    }
+
+    function switchTab(tab) {
+      ["cam", "img", "sim"].forEach(t => {
+        document.getElementById("tab" + t[0].toUpperCase() + t.slice(1)).classList.toggle("active", t === tab);
+        document.getElementById("panel" + t[0].toUpperCase() + t.slice(1)).classList.toggle("hidden", t !== tab);
+      });
+      if (tab !== "cam") stopCamera();
+    }
+
+    function miniHash(str) {
+      let h = 2166136261;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return (h >>> 0).toString(16).padStart(8, "0").toUpperCase();
+    }
+
+    function processPacket(raw) {
+      if (!raw || typeof raw !== "string") return;
+      const text = raw.trim();
+      if (!text.startsWith("MD|")) return;
+
+      const parts = text.split("|");
+      const idx = parseInt(parts[1], 10);
+      const total = parseInt(parts[2], 10);
+      if (isNaN(idx) || isNaN(total) || total <= 0) return;
+
+      totalExpected = total;
+
+      // META frame: MD|0|total|META|type|name|hash
+      if (idx === 0 && parts[3] === "META") {
+        meta = {
+          type: parts[4] || "TXT",
+          name: parts[5] || "received.txt",
+          hash: parts[6] || ""
+        };
+        document.getElementById("metaBadge").textContent = `${meta.type}: ${meta.name}`;
+        document.getElementById("metaBadge").className = "status-pill ok";
+        beep(640, 0.07);
+      } else if (idx >= 1 && idx <= total) {
+        if (!chunks[idx]) {
+          // Join back any "|" that might have been inside the payload
+          chunks[idx] = parts.slice(3).join("|");
+          beep(880, 0.05);
+        }
+      }
+
+      updateUI();
+      checkComplete();
+    }
+
+    function updateUI() {
+      const gotCount = Object.keys(chunks).length;
+      document.getElementById("chunkStat").textContent = `${gotCount} / ${totalExpected || "?"}`;
+      const pct = totalExpected ? Math.round((gotCount / totalExpected) * 100) : 0;
+      document.getElementById("pctStat").textContent = pct + "%";
+      document.getElementById("progressFill").style.width = pct + "%";
+
+      const matrix = document.getElementById("matrix");
+      if (totalExpected > 0) {
+        matrix.innerHTML = "";
+        for (let i = 1; i <= totalExpected; i++) {
+          const tile = document.createElement("div");
+          tile.className = "tile" + (chunks[i] ? " got" : "");
+          tile.textContent = i;
+          matrix.appendChild(tile);
+        }
+      }
+    }
+
+    function checkComplete() {
+      if (!totalExpected || Object.keys(chunks).length < totalExpected) return;
+
+      let assembled = "";
+      for (let i = 1; i <= totalExpected; i++) {
+        assembled += chunks[i] || "";
+      }
+      finalPayload = assembled;
+
+      const calcHash = miniHash(assembled);
+      const outputCard = document.getElementById("outputCard");
+      const verifyBadge = document.getElementById("verifyBadge");
+      const hashStat = document.getElementById("hashStat");
+
+      outputCard.classList.remove("hidden");
+
+      if (meta && meta.hash) {
+        const ok = calcHash === meta.hash;
+        hashStat.textContent = ok ? "OK" : "DIFF";
+        verifyBadge.textContent = ok ? `VERIFIED (${calcHash})` : `HASH MISMATCH`;
+        verifyBadge.className = "status-pill " + (ok ? "ok" : "warn");
+      } else {
+        hashStat.textContent = calcHash.slice(0, 4);
+        verifyBadge.textContent = "NO META";
+        verifyBadge.className = "status-pill warn";
+      }
+
+      if (meta && meta.type === "FILE" && assembled.startsWith("data:")) {
+        document.getElementById("outputText").textContent =
+          `Ready to save file: ${meta.name}\n\nTap "Download File" below.`;
+        document.getElementById("downloadBtn").classList.remove("hidden");
+        document.getElementById("copyBtn").classList.add("hidden");
+      } else {
+        document.getElementById("outputText").textContent = assembled;
+        document.getElementById("copyBtn").classList.remove("hidden");
+        document.getElementById("downloadBtn").classList.add("hidden");
+      }
+
+      beep(1040, 0.14);
+      stopCamera();
+    }
+
+    function resetReceiver() {
+      meta = null;
+      chunks = {};
+      totalExpected = 0;
+      finalPayload = "";
+      lastDecoded = "";
+      document.getElementById("chunkStat").textContent = "0 / ?";
+      document.getElementById("pctStat").textContent = "0%";
+      document.getElementById("hashStat").textContent = "WAIT";
+      document.getElementById("progressFill").style.width = "0%";
+      document.getElementById("metaBadge").textContent = "Waiting for META frame...";
+      document.getElementById("metaBadge").className = "status-pill";
+      document.getElementById("matrix").innerHTML =
+        '<span style="font-size:0.74rem; color:var(--muted);">Captured frames will light up here.</span>';
+      document.getElementById("outputCard").classList.add("hidden");
+    }
+
+    function startCamera() {
+      if (!html5QrCode) html5QrCode = new Html5Qrcode("reader");
+      document.getElementById("startCamBtn").classList.add("hidden");
+      document.getElementById("stopCamBtn").classList.remove("hidden");
+
+      html5QrCode.start(
+        { facingMode: "environment" },
+        { fps: 12, qrbox: { width: 230, height: 230 } },
+        (decodedText) => {
+          if (decodedText !== lastDecoded) {
+            lastDecoded = decodedText;
+            processPacket(decodedText);
+          }
+        },
+        () => {}
+      ).catch(err => {
+        alert("Camera error: " + err + "\nMake sure you opened this via https:// on GitHub Pages.");
+        document.getElementById("startCamBtn").classList.remove("hidden");
+        document.getElementById("stopCamBtn").classList.add("hidden");
+      });
+    }
+
+    function stopCamera() {
+      if (html5QrCode && html5QrCode.isScanning) {
+        html5QrCode.stop().catch(() => {});
+      }
+      document.getElementById("startCamBtn").classList.remove("hidden");
+      document.getElementById("stopCamBtn").classList.add("hidden");
+    }
+
+    // Screenshot Upload Decoder
+    document.getElementById("qrFileInput").onchange = (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      if (!html5QrCode) html5QrCode = new Html5Qrcode("reader");
+      html5QrCode.scanFile(file, true)
+        .then(decoded => processPacket(decoded))
+        .catch(() => alert("Could not find a clear QR code in that image."));
+      e.target.value = "";
+    };
+
+    // 1-Phone Simulator
+    function runSimulator(shuffle) {
+      const raw = document.getElementById("simInput").value.trim();
+      if (!raw) {
+        alert("Paste the packets you copied from sender.html first.");
+        return;
+      }
+      resetReceiver();
+      let lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      if (shuffle) {
+        lines.sort(() => Math.random() - 0.5);
+      }
+      let i = 0;
+      const simTimer = setInterval(() => {
+        if (i >= lines.length) {
+          clearInterval(simTimer);
+          return;
+          }
+      resetReceiver();
+      let lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      if (shuffle) {
+        lines.sort(() => Math.random() - 0.5);
+      }
+      let i = 0;
+      const simTimer = setInterval(() => {
+        if (i >= lines.length) {
+          clearInterval(simTimer);
+          return;
+        }
+        processPacket(lines[i]);
+        i++;
+      }, 120);
+    }
+
+    function copyOutput() {
+      navigator.clipboard.writeText(finalPayload)
+        .then(() => alert("Copied decoded message!"));
+    }
+
+    function downloadOutput() {
+      const a = document.createElement("a");
+      a.href = finalPayload;
+      a.download = (meta && meta.name) ? meta.name : "received-file";
+      a.click();
+    }
+  </script>
+</body>
+</html>
+     

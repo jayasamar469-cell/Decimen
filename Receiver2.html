@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Mini-Decimen • Receiver</title>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    :root {
+      --bg-a: #f0f4ff;
+      --bg-b: #e2e8ff;
+      --blob-1: #a78bfa;
+      --blob-2: #38bdf8;
+      --accent-1: #6366f1;
+      --accent-2: #06b6d4;
+      --card: rgba(255, 255, 255, 0.78);
+      --card-solid: #ffffff;
+      --border: rgba(99, 102, 241, 0.16);
+      --text: #1e293b;
+      --muted: #64748b;
+      --ok: #10b981;
+      --ok-bg: #d1fae5;
+      --warn: #d97706;
+      --warn-bg: #fef3c7;
+      --err: #ef4444;
+      --err-bg: #fee2e2;
+      --shadow: 0 12px 32px rgba(30, 41, 59, 0.08);
+    }
+
+    [data-theme="peach"] {
+      --bg-a: #fff5f5;
+      --bg-b: #ffedd5;
+      --blob-1: #fb7185;
+      --blob-2: #fbbf24;
+      --accent-1: #f43f5e;
+      --accent-2: #f97316;
+      --border: rgba(244, 63, 94, 0.16);
+    }
+
+    [data-theme="mint"] {
+      --bg-a: #ecfdf5;
+      --bg-b: #e0f2fe;
+      --blob-1: #34d399;
+      --blob-2: #38bdf8;
+      --accent-1: #059669;
+      --accent-2: #0284c7;
+      --border: rgba(5, 150, 105, 0.16);
+    }
+
+    [data-theme="lavender"] {
+      --bg-a: #faf5ff;
+      --bg-b: #fce7f3;
+      --blob-1: #c084fc;
+      --blob-2: #f472b6;
+      --accent-1: #9333ea;
+      --accent-2: #db2777;
+      --border: rgba(147, 51, 234, 0.16);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 12% 8%, color-mix(in srgb, var(--blob-1) 38%, transparent), transparent 45%),
+        radial-gradient(circle at 90% 90%, color-mix(in srgb, var(--blob-2) 38%, transparent), transparent 45%),
+        linear-gradient(155deg, var(--bg-a), var(--bg-b));
+      padding: 16px;
+      display: flex;
+      justify-content: center;
+      transition: background 0.35s ease;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 460px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 2px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .logo {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-weight: 800;
+      font-size: 1.05rem;
+      box-shadow: 0 6px 16px color-mix(in srgb, var(--accent-1) 35%, transparent);
+    }
+
+    .brand h1 {
+      font-size: 1.2rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    .brand p {
+      font-size: 0.74rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      backdrop-filter: blur(10px);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      font-size: 0.95rem;
+      transition: transform 0.15s;
+    }
+    .icon-btn:active { transform: scale(0.92); }
+
+    .themes {
+      display: flex;
+      gap: 5px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 5px;
+      border-radius: 99px;
+      backdrop-filter: blur(10px);
+    }
+
+    .swatch {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 2px solid #fff;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.12);
+      cursor: pointer;
+      transition: transform 0.15s;
+    }
+    .swatch:hover { transform: scale(1.15); }
+    .swatch.aurora { background: linear-gradient(135deg, #6366f1, #06b6d4); }
+    .swatch.peach { background: linear-gradient(135deg, #f43f5e, #f97316); }
+    .swatch.mint { background: linear-gradient(135deg, #059669, #0284c7); }
+    .swatch.lavender { background: linear-gradient(135deg, #9333ea, #db2777); }
+
+    /* Cards */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-radius: 22px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    /* Segmented Tabs */
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      background: rgba(15, 23, 42, 0.06);
+      padding: 4px;
+      border-radius: 14px;
+      margin-bottom: 14px;
+    }
+
+    .tab {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 0.78rem;
+      padding: 9px 6px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .tab.active {
+      background: var(--card-solid);
+      color: var(--accent-1);
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.08);
+    }
+
+    /* Camera Viewport */
+    .cam-wrap {
+      position: relative;
+      border-radius: 16px;
+      overflow: hidden;
+      background: #0f172a;
+      min-height: 220px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #reader {
+      width: 100%;
+    }
+
+    .cam-placeholder {
+      text-align: center;
+      color: #cbd5e1;
+      padding: 36px 20px;
+      font-size: 0.84rem;
+    }
+    .cam-placeholder .big {
+      font-size: 2.2rem;
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    /* Alert Toast */
+    .alert {
+      margin-top: 10px;
+      padding: 9px 12px;
+      border-radius: 12px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      display: none;
+      line-height: 1.4;
+    }
+    .alert.show { display: block; }
+    .alert.info { background: rgba(99,102,241,0.12); color: var(--accent-1); }
+    .alert.ok { background: var(--ok-bg); color: #065f46; }
+    .alert.err { background: var(--err-bg); color: #991b1b; }
+
+    /* Buttons */
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .btn {
+      flex: 1;
+      border: none;
+      border-radius: 14px;
+      padding: 12px 12px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.2s;
+    }
+    .btn:active { transform: scale(0.96); }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+      color: #fff;
+      box-shadow: 0 6px 16px color-mix(in srgb, var(--accent-1) 30%, transparent);
+    }
+
+    .btn-soft {
+      background: var(--card-solid);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-stop {
+      background: var(--err-bg);
+      color: var(--err);
+      border: 1px solid rgba(239,68,68,0.25);
+    }
+
+    /* Image Dropzone */
+    .dropzone {
+      display: block;
+      border: 2px dashed color-mix(in srgb, var(--accent-1) 40%, transparent);
+      border-radius: 16px;
+      padding: 30px 16px;
+      text-align: center;
+      background: rgba(255, 255, 255, 0.55);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .dropzone:hover {
+      background: #fff;
+      border-color: var(--accent-1);
+    }
+    .dropzone input { display: none; }
+
+    /* Simulator Textarea */
+    textarea {
+      width: 100%;
+      min-height: 118px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.85);
+      color: var(--text);
+      padding: 11px;
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      font-size: 0.78rem;
+      outline: none;
+      resize: vertical;
+    }
+    textarea:focus {
+      border-color: var(--accent-1);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-1) 18%, transparent);
+    }
+
+    /* Progress & Stats */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .stat {
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 6px;
+      text-align: center;
+    }
+
+    .stat span {
+      display: block;
+      font-size: 0.66rem;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+      margin-bottom: 2px;
+    }
+
+    .stat strong {
+      font-size: 1rem;
+      font-weight: 800;
+      color: var(--accent-1);
+    }
+
+    .bar-track {
+      width: 100%;
+      height: 10px;
+      border-radius: 99px;
+      background: rgba(15, 23, 42, 0.08);
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, var(--accent-1), var(--accent-2));
+      transition: width 0.25s ease;
+    }
+
+    .matrix-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .pill {
+      padding: 3px 9px;
+      border-radius: 99px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      background: rgba(15,23,42,0.07);
+      color: var(--muted);
+    }
+    .pill.ok { background: var(--ok-bg); color: #065f46; }
+    .pill.warn { background: var(--warn-bg); color: #92400e; }
+
+    .matrix {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      max-height: 96px;
+      overflow-y: auto;
+    }
+
+    .tile {
+      width: 24px;
+      height: 24px;
+      border-radius: 8px;
+      background: rgba(255,255,255,0.7);
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+      font-size: 0.65rem;
+      font-weight: 700;
+      color: var(--muted);
+      transition: all 0.2s ease;
+    }
+
+    .tile.got {
+      background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+      color: #fff;
+      border-color: transparent;
+      transform: scale(1.06);
+      box-shadow: 0 3px 8px color-mix(in srgb, var(--accent-1) 30%, transparent);
+    }
+
+    /* Output Box */
+    .output-box {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      margin-top: 10px;
+      font-size: 0.88rem;
+      line-height: 1.5;
+      word-break: break-word;
+      max-height: 210px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+    }
+
+    .tip {
+      text-align: center;
+      font-size: 0.75rem;
+      color: var(--muted);
+      line-height: 1.45;
+      padding: 0 6px;
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body data-theme="aurora">
+  <div class="app">
+    <header>
+      <div class="brand">
+        <div class="logo">RX</div>
+        <div>
+          <h1>Mini-Decimen</h1>
+          <p>Optical Receiver • Offline-ready</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="icon-btn" id="soundBtn" onclick="toggleSound()" title="Toggle Sound">🔊</button>
+        <div class="themes">
+          <div class="swatch aurora" onclick="setTheme('aurora')" title="Aurora"></div>
+          <div class="swatch peach" onclick="setTheme('peach')" title="Peach"></div>
+          <div class="swatch mint" onclick="setTheme('mint')" title="Mint"></div>
+          <div class="swatch lavender" onclick="setTheme('lavender')" title="Lavender"></div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Input Card -->
+    <div class="card">
+      <div class="tabs">
+        <button class="tab active" id="tabCam" onclick="switchTab('cam')">📷 Camera</button>
+        <button class="tab" id="tabImg" onclick="switchTab('img')">🖼️ Image</button>
+        <button class="tab" id="tabSim" onclick="switchTab('sim')">🧪 Paste Test</button>
+      </div>
+
+      <!-- Camera Panel -->
+      <div id="panelCam">
+        <div class="cam-wrap">
+          <div id="reader"></div>
+          <div class="cam-placeholder" id="camPlaceholder">
+            <span class="big">📸</span>
+            Tap <strong>Start Camera</strong> to scan QR codes from your sender phone.
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" id="startBtn" onclick="startCamera()">▶ Start Camera</button>
+          <button class="btn btn-stop hidden" id="stopBtn" onclick="stopCamera()">⏹ Stop</button>
+          <button class="btn btn-soft" onclick="resetAll()">🔄 Reset</button>
+        </div>
+      </div>
+
+      <!-- Image Upload Panel -->
+      <div id="panelImg" class="hidden">
+        <label class="dropzone">
+          <div style="font-size:2rem; margin-bottom:6px;">🖼️</div>
+          <div style="font-weight:700; font-size:0.9rem;">Choose a QR Screenshot</div>
+          <div style="font-size:0.76rem; color:var(--muted); margin-top:4px;">Pick any saved QR image from your gallery</div>
+          <input type="file" id="fileInput" accept="image/*" />
+        </label>
+        <div class="btn-row">
+          <button class="btn btn-soft" onclick="resetAll()">🔄 Clear Received Data</button>
+        </div>
+      </div>
+
+      <!-- 1-Phone Simulator Panel -->
+      <div id="panelSim" class="hidden">
+        <textarea id="simInput" placeholder="Paste packets copied from sender.html (one per line)&#10;Example:&#10;MD|0|2|META|TXT|note.txt|ABCD1234&#10;MD|1|2|Hello &#10;MD|2|2|world!"></textarea>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="runSim(false)">⚡ Reassemble</button>
+          <button class="btn btn-soft" onclick="runSim(true)">🔀 Shuffle Test</button>
+        </div>
+      </div>
+
+      <div class="alert" id="alertBox"></div>
+    </div>
+
+    <!-- Progress Card -->
+    <div class="card">
+      <div class="stats">
+        <div class="stat"><span>CHUNKS</span><strong id="chunkStat">0 / ?</strong></div>
+        <div class="stat"><span>PROGRESS</span><strong id="pctStat">0%</strong></div>
+        <div class="stat"><span>CHECK</span><strong id="hashStat">WAIT</strong></div>
+      </div>
+      <div class="bar-track"><div class="bar-fill" id="barFill"></div></div>
+      <div class="matrix-head">
+        <span>Packet Matrix</span>
+        <span class="pill" id="metaPill">Waiting for data...</span>
+      </div>
+      <div class="matrix" id="matrix">
+        <span style="font-size:0.74rem; color:var(--muted);">Scanned frames will light up here.</span>
+      </div>
+    </div>
+
+    <!-- Output Card -->
+    <div class="card hidden" id="outputCard">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <strong style="font-size:0.95rem;">🎉 Received Successfully</strong>
+        <span class="pill ok" id="verifyPill">VERIFIED</span>
+      </div>
+      <div class="output-box" id="outputBox"></div>
+      <div class="btn-row">
+        <button class="btn btn-primary" id="copyBtn" onclick="copyResult()">📋 Copy</button>
+        <button class="btn btn-soft hidden" id="dlBtn" onclick="downloadResult()">⬇ Save File</button>
+      </div>
+    </div>
+
+    <p class="tip">
+      For live camera scanning on Android, open this page in <strong>Chrome</strong> via <code>https://</code> and allow camera permission.
+    </p>
+  </div>
+
+  <!-- Hidden element solely for safe image file decoding -->
+  <div id="file-scanner-hidden" style="display:none;"></div>
+
+  <script>
+    let qrCam = null;
+    let isScanning = false;
+    let soundOn = true;
+    let meta = null;
+    let chunks = {};
+    let totalExpected = 0;
+    let lastText = "";
+    let finalData = "";
+
+    function setTheme(name) {
+      document.body.setAttribute("data-theme", name);
+    }
+
+    function toggleSound() {
+      soundOn = !soundOn;
+      document.getElementById("soundBtn").textContent = soundOn ? "🔊" : "🔇";
+    }
+
+    function showAlert(msg, type = "info") {
+      const box = document.getElementById("alertBox");
+      box.textContent = msg;
+      box.className = "alert show " + type;
+    }
+
+    function hideAlert() {
+      document.getElementById("alertBox").className = "alert";
+    }
+
+    function beep(freq = 780, ms = 60) {
+      if (!soundOn) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.frequency.value = freq;
+        gain.gain.value = 0.06;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        setTimeout(() => { osc.stop(); ctx.close(); }, ms);
+      } catch (_) {}
+    }
+
+    function switchTab(t) {
+      ["cam", "img", "sim"].forEach(k => {
+        const cap = k[0].toUpperCase() + k.slice(1);
+        document.getElementById("tab" + cap).classList.toggle("active", k === t);
+        document.getElementById("panel" + cap).classList.toggle("hidden", k !== t);
+      });
+      hideAlert();
+      if (t !== "cam") stopCamera();
+    }
+
+    function miniHash(str) {
+      let h = 2166136261;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return (h >>> 0).toString(16).padStart(8, "0").toUpperCase();
+    }
+
+    function handleDecoded(raw) {
+      if (!raw || typeof raw !== "string") return;
+      const text = raw.trim();
+
+      // If it's a normal QR code (not Mini-Decimen format), still show it so user knows scanner works!
+      if (!text.startsWith("MD|")) {
+        finalData = text;
+        document.getElementById("outputCard").classList.remove("hidden");
+        document.getElementById("outputBox").textContent = text;
+        document.getElementById("verifyPill").textContent = "STANDARD QR";
+        document.getElementById("verifyPill").className = "pill warn";
+        document.getElementById("copyBtn").classList.remove("hidden");
+        document.getElementById("dlBtn").classList.add("hidden");
+        showAlert("Scanned a regular QR code!", "ok");
+        beep(720, 70);
+        return;
+      }
+
+      const parts = text.split("|");
+      const idx = parseInt(parts[1], 10);
+      const total = parseInt(parts[2], 10);
+      if (isNaN(idx) || isNaN(total) || total <= 0) return;
+
+      totalExpected = total;
+
+      if (idx === 0 && parts[3] === "META") {
+        meta = {
+          type: parts[4] || "TXT",
+          name: parts[5] || "message.txt",
+          hash: parts[6] || ""
+        };
+        const pill = document.getElementById("metaPill");
+        pill.textContent = `${meta.type}: ${meta.name}`;
+        pill.className = "pill ok";
+        showAlert(`Header received: ${meta.name} (${total} parts)`, "info");
+        beep(640, 60);
+      } else if (idx >= 1 && idx <= total) {
+        if (!chunks[idx]) {
+          chunks[idx] = parts.slice(3).join("|");
+          showAlert(`Captured chunk ${idx} of ${total}`, "info");
+          beep(880, 50);
+        }
+      }
+
+      renderProgress();
+      checkComplete();
+    }
+
+    function renderProgress() {
+      const got = Object.keys(chunks).length;
+      document.getElementById("chunkStat").textContent = `${got} / ${totalExpected || "?"}`;
+      const pct = totalExpected ? Math.round((got / totalExpected) * 100) : 0;
+      document.getElementById("pctStat").textContent = pct + "%";
+      document.getElementById("barFill").style.width = pct + "%";
+
+      const matrix = document.getElementById("matrix");
+      if (totalExpected > 0) {
+        matrix.innerHTML = "";
+        for (let i = 1; i <= totalExpected; i++) {
+          const d = document.createElement("div");
+          d.className = "tile" + (chunks[i] ? " got" : "");
+          d.textContent = i;
+          matrix.appendChild(d);
+        }
+      }
+    }
+
+    function checkComplete() {
+      if (!totalExpected || Object.keys(chunks).length < totalExpected) return;
+
+      let assembled = "";
+      for (let i= 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return (h >>> 0).toString(16).padStart(8, "0").toUpperCase();
+    }
+
+    function handleDecoded(raw) {
+      if (!raw || typeof raw !== "string") return;
+      const text = raw.trim();
+
+      // If it's a normal QR code (not Mini-Decimen format), still show it so user knows scanner works!
+      if (!text.startsWith("MD|")) {
+        finalData = text;
+        document.getElementById("outputCard").classList.remove("hidden");
+        document.getElementById("outputBox").textContent = text;
+        document.getElementById("verifyPill").textContent = "STANDARD QR";
+        document.getElementById("verifyPill").className = "pill warn";
+        document.getElementById("copyBtn").classList.remove("hidden");
+        document.getElementById("dlBtn").classList.add("hidden");
+        showAlert("Scanned a regular QR code!", "ok");
+        beep(720, 70);
+        return;
+      }
+
+      const parts = text.split("|");
+      const idx = parseInt(parts[1], 10);
+      const total = parseInt(parts[2], 10);
+      if (isNaN(idx) || isNaN(total) || total <= 0) return;
+
+      totalExpected = total;
+
+      if (idx === 0 && parts[3] === "META") {
+        meta = {
+          type: parts[4] || "TXT",
+          name: parts[5] || "message.txt",
+          hash: parts[6] || ""
+        };
+        const pill = document.getElementById("metaPill");
+        pill.textContent = `${meta.type}: ${meta.name}`;
+        pill.className = "pill ok";
+        showAlert(`Header received: ${meta.name} (${total} parts)`, "info");
+        beep(640, 60);
+      } else if (idx >= 1 && idx <= total) {
+        if (!chunks[idx]) {
+          chunks[idx] = parts.slice(3).join("|");
+          showAlert(`Captured chunk ${idx} of ${total}`, "info");
+          beep(880, 50);
+        }
+      }
+
+      renderProgress();
+      checkComplete();
+    }
+
+    function renderProgress() {
+      const got = Object.keys(chunks).length;
+      document.getElementById("chunkStat").textContent = `${got} / ${totalExpected || "?"}`;
+      const pct = totalExpected ? Math.round((got / totalExpected) * 100) : 0;
+      document.getElementById("pctStat").textContent = pct + "%";
+      document.getElementById("barFill").style.width = pct + "%";
+
+      const matrix = document.getElementById("matrix");
+      if (totalExpected > 0) {
+        matrix.innerHTML = "";
+        for (let i = 1; i <= totalExpected; i++) {
+          const d = document.createElement("div");
+          d.className = "tile" + (chunks[i] ? " got" : "");
+          d.textContent = i;
+          matrix.appendChild(d);
+        }
+      }
+    }
+
+    function checkComplete() {
+      if (!totalExpected || Object.keys(chunks).length < totalExpected) return;
+
+      let assembled = "";
+      for (let i = 1; i <= totalExpected; i++) assembled += chunks[i] || "";
+      finalData = assembled;
+
+      const calc = miniHash(assembled);
+      const outCard = document.getElementById("outputCard");
+      const verify = document.getElementById("verifyPill");
+      const hashStat = document.getElementById("hashStat");
+
+      outCard.classList.remove("hidden");
+      if (meta && meta.hash) {
+        const ok = calc === meta.hash;
+        hashStat.textContent = ok ? "OK" : "DIFF";
+        verify.textContent = ok ? `VERIFIED (${calc})` : "HASH MISMATCH";
+        verify.className = "pill " + (ok ? "ok" : "warn");
+      } else {
+        hashStat.textContent = calc.slice(0, 4);
+        verify.textContent = "NO HEADER";
+        verify.className = "pill warn";
+      }
+
+      if (meta && meta.type === "FILE" && assembled.startsWith("data:")) {
+        document.getElementById("outputBox").textContent = `File ready: ${meta.name}\nTap "Save File" below to download.`;
+        document.getElementById("dlBtn").classList.remove("hidden");
+        document.getElementById("copyBtn").classList.add("hidden");
+      } else {
+        document.getElementById("outputBox").textContent = assembled;
+        document.getElementById("copyBtn").classList.remove("hidden");
+        document.getElementById("dlBtn").classList.add("hidden");
+      }
+
+      showAlert("All chunks received and assembled!", "ok");
+      beep(1040, 120);
+      stopCamera();
+    }
+
+    function resetAll() {
+      meta = null;
+      chunks = {};
+      totalExpected = 0;
+      lastText = "";
+      finalData = "";
+      document.getElementById("chunkStat").textContent = "0 / ?";
+      document.getElementById("pctStat").textContent = "0%";
+      document.getElementById("hashStat").textContent = "WAIT";
+      document.getElementById("barFill").style.width = "0%";
+      const pill = document.getElementById("metaPill");
+      pill.textContent = "Waiting for data...";
+      pill.className = "pill";
+      document.getElementById("matrix").innerHTML = '<span style="font-size:0.74rem; color:var(--muted);">Scanned frames will light up here.</span>';
+      document.getElementById("outputCard").classList.add("hidden");
+      hideAlert();
+    }
+
+    async function startCamera() {
+      if (typeof Html5Qrcode === "undefined") {
+        showAlert("Scanner library failed to load. Check internet connection once and refresh.", "err");
+        return;
+      }
+      if (isScanning) return;
+
+      document.getElementById("camPlaceholder").classList.add("hidden");
+      document.getElementById("startBtn").classList.add("hidden");
+      document.getElementById("stopBtn").classList.remove("hidden");
+      hideAlert();
+
+      try {
+        if (!qrCam) qrCam = new Html5Qrcode("reader");
+        const config = { fps: 12, qrbox: { width: 220, height: 220 } };
+
+        try {
+          await qrCam.start({ facingMode: "environment" }, config, onScan, () => {});
+        } catch {
+          // Fallback to any available camera if facingMode fails
+          const cams = await Html5Qrcode.getCameras();
+          if (!cams || !cams.length) throw new Error("No camera found on this device.");
+          await qrCam.start(cams[cams.length - 1].id, config, onScan, () => {});
+        }
+        isScanning = true;
+      } catch (err) {
+        showAlert("Camera blocked or unavailable: " + (err.message || err), "err");
+        document.getElementById("camPlaceholder").classList.remove("hidden");
+        document.getElementById("startBtn").classList.remove("hidden");
+        document.getElementById("stopBtn").classList.add("hidden");
+      }
+    }
+
+    function onScan(text) {
+      if (text !== lastText) {
+        lastText = text;
+        handleDecoded(text);
+      }
+    }
+
+    async function stopCamera() {
+      if (qrCam && isScanning) {
+        try { await qrCam.stop(); } catch (_) {}
+      }
+      isScanning = false;
+      document.getElementById("camPlaceholder").classList.remove("hidden");
+      document.getElementById("startBtn").classList.remove("hidden");
+      document.getElementById("stopBtn").classList.add("hidden");
+    }
+
+    // Separate, safe image decoder
+    document.getElementById("fileInput").addEventListener("change", async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      if (typeof Html5Qrcode === "undefined") {
+        showAlert("Scanner library not loaded.", "err");
+        return;
+      }
+      try {
+        const fileScanner = new Html5Qrcode("file-scanner-hidden");
+        const decoded = await fileScanner.scanFile(file, false);
+        handleDecoded(decoded);
+        fileScanner.clear();
+      } catch {
+        showAlert("No clear QR code found in that image. Try a sharper screenshot.", "err");
+      }
+      e.target.value = "";
+    });
+
+    // 1-Phone Paste Simulator
+    function runSim(shuffle) {
+      const raw = document.getElementById("simInput").value.trim();
+      if (!raw) {
+        showAlert("Paste packets from sender.html first.", "err");
+        return;
+      }
+      resetAll();
+      let lines = raw.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      if (shuffle) lines.sort(() => Math.random() - 0.5);
+
+      let i = 0;
+      const timer = setInterval(() => {
+        if (i >= lines.length) {
+          clearInterval(timer);
+          return;
+        }
+        handleDecoded(lines[i]);
+        i++;
+      }, 110);
+    }
+
+    function copyResult() {
+      navigator.clipboard.writeText(finalData)
+        .then(() => showAlert("Copied to clipboard!", "ok"))
+        .catch(() => showAlert("Copy failed—select the text manually.", "err"));
+    }
+
+    function downloadResult() {
+      const a = document.createElement("a");
+      a.href = finalData;
+      a.download = (meta && meta.name) ? meta.name : "received-file";
+      a.click();
+    }
+  </script>
+</body>
+</html>
